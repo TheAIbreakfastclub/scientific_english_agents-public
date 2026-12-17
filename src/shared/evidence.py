@@ -1,5 +1,6 @@
 """Read-only bibliographic lookup. Metadata is not evidence of claim support."""
 import json
+import os
 import re
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
@@ -28,11 +29,14 @@ def crossref(doi, fetch=request_json):
 def openalex(doi, fetch=request_json):
     doi = normalize_doi(doi)
     url = "https://api.openalex.org/works/https://doi.org/" + quote(doi, safe="/")
+    key = os.environ.get("OPENALEX_API_KEY")
+    if key:
+        url += "?" + urlencode({"api_key": key})
     item = fetch(url)
     if normalize_doi(item["doi"]) != doi:
         raise ValueError("DOI mismatch")
     return {"source": "OpenAlex", "id": doi, "title": item.get("display_name", ""),
-            "url": url, "claim_support": "unverified"}
+            "url": url.split("?")[0], "claim_support": "unverified"}
 
 def pubmed(pmid, fetch=request_json):
     if not re.fullmatch(r"[1-9][0-9]{0,11}", str(pmid)):
